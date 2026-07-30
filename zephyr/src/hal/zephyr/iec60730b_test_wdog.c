@@ -15,11 +15,12 @@ LOG_MODULE_REGISTER(test_wdog, CONFIG_IEC60730B_TEST_WDOG_LOG_LEVEL);
 
 #ifdef CONFIG_IEC60730B_TEST_WDOG
 
-/* Counter ticks measured during watchdog timeout period.
- * This variable stores the number of reference counter ticks that occurred
- * during the watchdog timeout period. It is preserved across resets using
- * the __noinit attribute to verify watchdog timing accuracy after a
- * watchdog-triggered reset.
+/*
+ * The watchdog test measures how many reference-counter ticks elapse before the
+ * watchdog resets the SoC. The measured value must survive that reset, so it is
+ * kept in a __noinit variable. On SoCs whose zephyr,sram is wiped on reset,
+ * this file's __noinit data is relocated by CMake to a memory region that
+ * is retained across the reset.
  */
 static __noinit uint32_t iec60730b_test_wdog_counter_ticks;
 

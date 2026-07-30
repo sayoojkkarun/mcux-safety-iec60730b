@@ -38,4 +38,15 @@ if(CONFIG_IEC60730B_HAL_ZEPHYR)
             LOCATION DTCM_NOINIT)
     endif()
 
+    # On SoCs whose zephyr,sram bank is scrubbed by the boot ROM on every reset
+    # (e.g. secure LPC55xx), __noinit variables do not survive a watchdog reset.
+    # CONFIG_IEC60730B_TEST_WDOG_SRAMX_NOINIT relocates iec60730b_test_wdog.c
+    # noinit data to the separate on-chip SRAMX bank, which is retained across
+    # resets. See CONFIG_IEC60730B_TEST_WDOG_SRAMX_NOINIT in src/hal/zephyr/Kconfig.
+    if(CONFIG_IEC60730B_TEST_WDOG_SRAMX_NOINIT)
+        zephyr_code_relocate(
+            FILES ${CMAKE_CURRENT_SOURCE_DIR}/iec60730b_test_wdog.c
+            LOCATION SRAMX_NOINIT)
+    endif()
+
 endif()

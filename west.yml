@@ -27,8 +27,9 @@ manifest:
   projects:
     - name: zephyr
       remote: zephyrproject-rtos
-      revision: 7e9d3e3476ed2ffac6a7f2392f1052177dc27eb1
+      revision: b04994206c693adfa9d5e4f1276a05b9d038a303
       import:
         name-allowlist:
-          - cmsis_6    # required by the ARM port for Cortex-M
-          - hal_nxp    # required by NXP boards
+          - cmsis_6      # required by the ARM port for Cortex-M
+          - hal_nxp      # required by NXP boards
+          - hal_nordic   # required by Nordic nRF boards

@@ -74,6 +74,13 @@ struct mcux_wdog_data_mmio {
 };
 #endif
 
+/*
+ * The watchdog test measures how many reference-counter ticks elapse before the
+ * watchdog resets the SoC. The measured value must survive that reset, so it is
+ * kept in a __noinit variable. On SoCs whose zephyr,sram is wiped on reset,
+ * this file's __noinit data is relocated by CMake to a memory region that
+ * is retained across the reset.
+ */
 static __noinit fs_wdog_test_t WatchdogBackup;
 
 int iec60730b_test_wdog(const struct device *wdog, uint32_t wdog_timeout_ms,

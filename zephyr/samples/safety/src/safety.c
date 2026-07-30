@@ -526,12 +526,22 @@ static void safety_rutime_tests(void)
 
 #ifdef CONFIG_IEC60730B_TEST_DIO
 	/*
-	 * The DIO input self-test compares the raw pin level against the expected
-	 * value, so the expected value must be the pin's idle (inactive) level.
+	 * The DIO input self-test compares the RAW pin level against the expected
+	 * value, so the expected value must be the pin's idle (inactive) RAW level.
 	 * NOTE: Test fails if the sw0 button is pressed & held.
 	 */
+	uint8_t expected_input_level;
+
+	if (test_gpio_input.dt_flags & GPIO_PULL_UP) {
+		expected_input_level = 1;
+	} else if (test_gpio_input.dt_flags & GPIO_PULL_DOWN) {
+		expected_input_level = 0;
+	} else {
+		expected_input_level = (test_gpio_input.dt_flags & GPIO_ACTIVE_LOW) ? 1 : 0;
+	}
+
 	result = iec60730b_test_dio_input(test_gpio_input.port, test_gpio_input.pin,
-					 (test_gpio_input.dt_flags & GPIO_ACTIVE_LOW) ? 1 : 0);
+					 expected_input_level);
 	safety_test_result_handler(result, "DIO Input test");
 
 	result = iec60730b_test_dio_output(test_gpio_output.port, test_gpio_output.pin);
