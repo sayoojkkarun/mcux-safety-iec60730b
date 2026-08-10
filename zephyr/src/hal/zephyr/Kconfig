@@ -21,7 +21,7 @@ config IEC60730B_TEST_WDOG_SRAMX_NOINIT
     select CODE_DATA_RELOCATION
     default y if SOC_SERIES_LPC55XXX
     help
-      On SoCs whose zephyr,sram bank is cleared on every reset, 
+      On SoCs whose zephyr,sram bank is cleared on every reset,
       __noinit variables do not survive a watchdog-triggered reset.
       This defeats the watchdog test's cross-reset counter persistence.
       When enabled, this file's noinit data is relocated to the SRAMX memory

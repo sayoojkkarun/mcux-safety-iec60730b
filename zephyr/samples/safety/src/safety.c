@@ -27,9 +27,6 @@ static void safety_thread(void *arg1, void *arg2, void *arg3);
 static void safety_error_handler(int error_code);
 static void safety_startup_tests(void);
 static void safety_rutime_tests(void);
-#ifdef CONFIG_IEC60730B_TEST_AIO
-static void enable_bandgap(void);
-#endif
 
 /* Register safety_tests module for logging */
 LOG_MODULE_REGISTER(safety, CONFIG_APP_SAFETY_LOG_LEVEL);
@@ -150,66 +147,57 @@ static const struct device *test_reference_counter = DEVICE_DT_GET_OR_NULL(DT_AL
 #endif /* CONFIG_IEC60730B_TEST_CLOCK */
 
 #ifdef CONFIG_IEC60730B_TEST_AIO
-#if !DT_NODE_EXISTS(DT_PATH(zephyr_user)) || !DT_NODE_HAS_PROP(DT_PATH(zephyr_user), io_channels)
-static const struct device *test_adc[] = {NULL, NULL, NULL};
-static struct iec60730b_adc_channel channel[] = {{0}, {0}, {0}};
-static void enable_bandgap(void)
-{
-	/* Bandgap enabling not supported on this platform */
-}
-#else
-static const struct adc_dt_spec adc_channels[] = {
-	/* Channel from DT connected to Low Voltage typically GND (0V) */
-	ADC_DT_SPEC_GET_BY_IDX(DT_PATH(zephyr_user), 0),
-	/* Channel from DT connected to High Voltage typically 3.3V */
-	ADC_DT_SPEC_GET_BY_IDX(DT_PATH(zephyr_user), 1),
-	/* Channel from DT connected to BandGap Voltage typically 1.65V */
-	ADC_DT_SPEC_GET_BY_IDX(DT_PATH(zephyr_user), 2),
-};
-static const struct device *test_adc[] = {adc_channels[0].dev, adc_channels[1].dev,
-					  adc_channels[2].dev};
-static struct iec60730b_adc_channel channel[] = {
-	{
-		.channel_cfg = adc_channels[0].channel_cfg,
-		.vref_mv = adc_channels[0].vref_mv,
-		.resolution = adc_channels[0].resolution,
-		.allowed_deviation = 5U, /* allowed % of ADC max */
-	},
-	{
-		.channel_cfg = adc_channels[1].channel_cfg,
-		.vref_mv = adc_channels[1].vref_mv,
-		.resolution = adc_channels[1].resolution,
-		.allowed_deviation = 5U, /* allowed % of ADC max */
-	},
-	{
-		.channel_cfg = adc_channels[2].channel_cfg,
-		.vref_mv = adc_channels[2].vref_mv,
-		.resolution = adc_channels[2].resolution,
-		.allowed_deviation = 5U, /* allowed % of ADC max */
-	}};
-#if CONFIG_DT_HAS_NXP_SPC_ENABLED
-/*
- * SDK driver for System-Power-Control needed for using bandgap control.
+#if DT_NODE_EXISTS(DT_PATH(zephyr_user)) && DT_NODE_HAS_PROP(DT_PATH(zephyr_user), io_channels)
+
+/* The expected voltage array must stay index-aligned with io-channels. */
+BUILD_ASSERT(DT_PROP_LEN(DT_PATH(zephyr_user), safety_expected_mv) ==
+	     DT_PROP_LEN(DT_PATH(zephyr_user), io_channels));
+
+/* Allowed deviation in percent of the channel reference voltage. */
+#define SAFETY_AIO_DEVIATION 5U
+
+/* Devicetree node of the ADC channel referenced by io-channels index idx. */
+#define SAFETY_AIO_CHANNEL_NODE(node_id, idx)                                                      \
+	ADC_CHANNEL_DT_NODE(DT_IO_CHANNELS_CTLR_BY_IDX(node_id, idx),                              \
+			    DT_IO_CHANNELS_INPUT_BY_IDX(node_id, idx))
+
+/* Voltage expected on the channel, from the application property on the zephyr,user node. */
+#define SAFETY_AIO_EXPECTED_MV(node_id, idx) DT_PROP_BY_IDX(node_id, safety_expected_mv, idx)
+
+/* Channel reference voltage zephyr,vref-mv. */
+#define SAFETY_AIO_VREF_MV(node_id, idx)                                                           \
+	DT_PROP_OR(SAFETY_AIO_CHANNEL_NODE(node_id, idx), zephyr_vref_mv, 0)
+
+/* Full scale corresponds to the reference voltage, so the deviation percentage
+ * of the ADC range is the same percentage of vref.
  */
-#include "fsl_spc.h"
-/*
- * Enable bandgap voltage reference needed for AIO Test,
- * as one of the measured channel is internal bandgap voltage reference.
- */
-static void enable_bandgap(void)
-{
-	/* Check if SPC instance is valid */
-	if (SPC0 != NULL) {
-		/* Enable bandgap in active mode with buffer enabled - more stable voltage */
-		SPC_SetActiveModeBandgapModeConfig(SPC0, kSPC_BandgapEnabledBufferEnabled);
+#define SAFETY_AIO_TOLERANCE_MV(node_id, idx)                                                      \
+	((SAFETY_AIO_VREF_MV(node_id, idx) * SAFETY_AIO_DEVIATION) / 100U)
+
+/* Lower limit, floored at 0 mV to avoid underflow. */
+#define SAFETY_AIO_LIMIT_LOW(node_id, idx)                                                         \
+	((SAFETY_AIO_EXPECTED_MV(node_id, idx) > SAFETY_AIO_TOLERANCE_MV(node_id, idx))            \
+		 ? (SAFETY_AIO_EXPECTED_MV(node_id, idx) - SAFETY_AIO_TOLERANCE_MV(node_id, idx))  \
+		 : 0U)
+
+/* Upper limit. */
+#define SAFETY_AIO_LIMIT_HIGH(node_id, idx)                                                        \
+	(SAFETY_AIO_EXPECTED_MV(node_id, idx) + SAFETY_AIO_TOLERANCE_MV(node_id, idx))
+
+/* Initializer for one iec60730b_adc_channel entry, invoked per io-channels element. */
+#define SAFETY_AIO_CHANNEL(node_id, prop, idx)                                                     \
+	{                                                                                          \
+		.spec = ADC_DT_SPEC_GET_BY_IDX(node_id, idx),                                      \
+		.limit_low = SAFETY_AIO_LIMIT_LOW(node_id, idx),                                   \
+		.limit_high = SAFETY_AIO_LIMIT_HIGH(node_id, idx),                                 \
 	}
-}
+
+/* Arrays are generated from io-channels. */
+static const struct iec60730b_adc_channel aio_channels[] = {
+	DT_FOREACH_PROP_ELEM_SEP(DT_PATH(zephyr_user), io_channels, SAFETY_AIO_CHANNEL, (,))};
 #else
-static void enable_bandgap(void)
-{
-	/* Bandgap enabling not supported on this platform */
-}
-#endif /* CONFIG_DT_HAS_NXP_SPC_ENABLED */
+/* No ADC channel described in the devicetree, the test loops iterate zero times. */
+static const struct iec60730b_adc_channel aio_channels[0];
 #endif
 #endif /* CONFIG_IEC60730B_TEST_AIO */
 
@@ -326,27 +314,29 @@ static void safety_error_handler(int error_code)
 #elif defined(CONFIG_APP_SAFETY_ERROR_ACTION_RESET)
 	LOG_INF("Performing immediate cold reset");
 	sys_reboot(SYS_REBOOT_COLD);
+#elif defined(CONFIG_APP_SAFETY_ERROR_ACTION_CONTINUE)
+	LOG_INF("Skip and continue execution");
 #endif
 }
 
 /*
  * Handles the result of a safety test execution.
  */
-static void safety_test_result_handler(int result, const char *test_name)
-{
-	/*
-	 * If failed, invoke the error handler. Otherwise, log the test result
-	 * as either PASS or SKIP.
-	 */
-	if (result < 0) {
-		LOG_ERR("- FAIL - %s", test_name);
-		safety_error_handler(result);
-	} else if (result == IEC60730B_TEST_OK) {
-		LOG_INF("- PASS - %s", test_name);
-	} else {
-		LOG_WRN("- SKIP - %s", test_name);
-	}
-}
+#define safety_test_result_handler(result, fmt, ...)                                               \
+	do {                                                                                       \
+		/*                                                                                 \
+		 * If failed, invoke the error handler. Otherwise, log the test result             \
+		 * as either PASS or SKIP.                                                         \
+		 */                                                                                \
+		if ((result) < 0) {                                                                \
+			LOG_ERR("- FAIL - " fmt, ##__VA_ARGS__);                                   \
+			safety_error_handler(result);                                              \
+		} else if ((result) == IEC60730B_TEST_OK) {                                        \
+			LOG_INF("- PASS - " fmt, ##__VA_ARGS__);                                   \
+		} else {                                                                           \
+			LOG_WRN("- SKIP - " fmt, ##__VA_ARGS__);                                   \
+		}                                                                                  \
+	} while (0)
 
 /*******************************************************************************
  * ADD YOUR SAFETY TESTS HERE
@@ -427,36 +417,9 @@ static void safety_startup_tests(void)
 #endif /* CONFIG_IEC60730B_TEST_CLOCK */
 
 #ifdef CONFIG_IEC60730B_TEST_AIO
-	if (device_is_ready(test_adc[0])) {
-		/* Init ADC channel with expected voltage in mV */
-		result = iec60730b_aio_init_channel(test_adc[0], &channel[0], 0U);
-		safety_test_result_handler(result, "AIO init VL");
-		/* Measuring channel with VREFL signal voltage connected */
-		result = iec60730b_test_aio(test_adc[0], &channel[0]);
-		safety_test_result_handler(result, "AIO test VL");
-	}
-
-	if (device_is_ready(test_adc[1])) {
-		/* Init ADC channel with expected voltage in mV */
-		result = iec60730b_aio_init_channel(test_adc[1], &channel[1], 825U);
-		safety_test_result_handler(result, "AIO init VH");
-		/* Measuring channel with VREFH/4 signal voltage connected */
-		/* If your device has a lower reference voltage, adjust the value accordingly */
-		result = iec60730b_test_aio(test_adc[1], &channel[1]);
-		safety_test_result_handler(result, "AIO test VH");
-	}
-
-	if (device_is_ready(test_adc[2])) {
-		/* Enable internal bandgap voltage reference for analog measurement,
-		 * check datasheet for device specific bandgap voltage value */
-		enable_bandgap();
-		/* Init ADC channel with expected voltage in mV */
-		result = iec60730b_aio_init_channel(test_adc[2], &channel[2], 1000U);
-		safety_test_result_handler(result, "AIO init BG");
-		/* Measuring channel with BandGap signal voltage connected */
-		/* If your device has a lower reference voltage, adjust the value accordingly */
-		result = iec60730b_test_aio(test_adc[2], &channel[2]);
-		safety_test_result_handler(result, "AIO test BG");
+	for (size_t i = 0; i < ARRAY_SIZE(aio_channels); i++) {
+		result = iec60730b_test_aio(&aio_channels[i]);
+		safety_test_result_handler(result, "AIO channel %u test", i);
 	}
 #endif /* CONFIG_IEC60730B_TEST_AIO */
 
@@ -556,24 +519,9 @@ static void safety_rutime_tests(void)
 #endif /* CONFIG_IEC60730B_TEST_FLASH */
 
 #ifdef CONFIG_IEC60730B_TEST_AIO
-	if (device_is_ready(test_adc[0])) {
-		/* Measuring channel with VREFL signal voltage connected */
-		result = iec60730b_test_aio(test_adc[0], &channel[0]);
-		safety_test_result_handler(result, "AIO test VL");
-	}
-
-	if (device_is_ready(test_adc[1])) {
-		/* Measuring channel with VREFH/4 signal voltage connected */
-		/* If your device has a lower reference voltage, adjust the value accordingly */
-		result = iec60730b_test_aio(test_adc[1], &channel[1]);
-		safety_test_result_handler(result, "AIO test VH");
-	}
-
-	if (device_is_ready(test_adc[2])) {
-		/* Measuring channel with BandGap signal voltage connected */
-		/* If your device has a lower reference voltage, adjust the value accordingly */
-		result = iec60730b_test_aio(test_adc[2], &channel[2]);
-		safety_test_result_handler(result, "AIO test BG");
+	for (size_t i = 0; i < ARRAY_SIZE(aio_channels); i++) {
+		result = iec60730b_test_aio(&aio_channels[i]);
+		safety_test_result_handler(result, "AIO channel %u test", i);
 	}
 #endif /* CONFIG_IEC60730B_TEST_AIO */
 

@@ -3,9 +3,23 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
+#include <zephyr/dt-bindings/adc/adc.h>
+#include <zephyr/dt-bindings/adc/nrf-saadc.h>
+
 / {
 	aliases {
 		test-counter = &timer20;
+	};
+
+	zephyr,user {
+		/*
+		 * Channels tested by the safety AIO test:
+		 * 0 = VDD (1.8 V), 1 = AVDD (0.9 V), 2 = DVDD (0.9 V).
+		 */
+		io-channels = <&adc 0>, <&adc 1>, <&adc 2>;
+
+		/* Voltage expected on each channel, index-aligned with io-channels. */
+		safety-expected-mv = <1800>, <900>, <900>;
 	};
 };
 
@@ -15,4 +29,43 @@
 
 &wdt31 {
 	status = "okay";
+};
+
+&adc {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	/* adc channel internal supply rail */
+	channel_adc_vdd: channel@0 {
+		reg = <0>;
+		zephyr,gain = "ADC_GAIN_1_4";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,vref-mv = <900>;
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,resolution = <12>;
+		zephyr,input-positive = <NRF_SAADC_VDD>;
+	};
+
+	/* adc channel internal analog supply rail */
+	channel_adc_avdd: channel@1 {
+		reg = <1>;
+		zephyr,gain = "ADC_GAIN_1_4";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,vref-mv = <900>;
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,resolution = <12>;
+		zephyr,input-positive = <NRF_SAADC_AVDD>;
+	};
+
+	/* adc channel internal digital supply rail */
+	channel_adc_dvdd: channel@2 {
+		reg = <2>;
+		zephyr,gain = "ADC_GAIN_1_4";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,vref-mv = <900>;
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,resolution = <12>;
+		zephyr,input-positive = <NRF_SAADC_DVDD>;
+	};
 };

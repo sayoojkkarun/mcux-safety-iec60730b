@@ -1,11 +1,11 @@
-# Copyright 2025 NXP
+# Copyright 2025-2026 NXP
 # SPDX-License-Identifier: Apache-2.0
 
 if(CONFIG_IEC60730B)
 
-    # Set path varriables
+    # Set path variables
     set(IEC60730B_DIR ${ZEPHYR_CURRENT_MODULE_DIR})
-    set(IEC60730B_ZEPHYR_SRC_DIR ${ZEPHYR_CURRENT_MODULE_DIR}/zephyr/src)
+    set(IEC60730B_ZEPHYR_SRC_DIR ${IEC60730B_DIR}/zephyr/src)
     set(IEC60730B_ZEPHYR_HAL_NXP_SRC_DIR ${IEC60730B_ZEPHYR_SRC_DIR}/hal/nxp)
     set(IEC60730B_ZEPHYR_HAL_ZEPHYR_SRC_DIR ${IEC60730B_ZEPHYR_SRC_DIR}/hal/zephyr)
 
@@ -18,6 +18,4 @@ if(CONFIG_IEC60730B)
     add_subdirectory_ifdef(CONFIG_IEC60730B_HAL_NXP ${IEC60730B_ZEPHYR_HAL_NXP_SRC_DIR})
     add_subdirectory_ifdef(CONFIG_IEC60730B_HAL_ZEPHYR ${IEC60730B_ZEPHYR_HAL_ZEPHYR_SRC_DIR})
 
-else() # CONFIG_IEC60730B=n
-    message("Safety iec60730b library excluded from the build. ")
 endif()

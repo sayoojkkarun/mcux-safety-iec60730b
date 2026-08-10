@@ -1,7 +1,7 @@
-# Copyright 2025 NXP
+# Copyright 2025-2026 NXP
 # SPDX-License-Identifier: Apache-2.0
 
-mainmenu "Safety iec60730b sample application"
+mainmenu "Safety IEC60730B sample application"
 
 menu "Application Safety Configuration"
 
@@ -26,6 +26,7 @@ config APP_SAFETY_THREAD_PRIORITY
 config APP_SAFETY_PERIOD_MS
 	int "Safety test execution period in milliseconds"
 	default 1000
+	range 1 3600000
 	help
 	  Time period in milliseconds between safety test executions.
 	  This determines how frequently the safety tests are run.
@@ -33,35 +34,32 @@ config APP_SAFETY_PERIOD_MS
 	  Longer periods reduce CPU usage but may delay error detection.
 
 menuconfig APP_SAFETY_TASK_WATCHDOG
-    bool "Safety Task Watchdog"
-    default y
-    select TASK_WDT
-    select WATCHDOG
-    help
-      Enable task watchdog for safety monitoring. The task watchdog
-      monitors the safety test thread and triggers a callback if
-      the thread fails to feed the watchdog within the specified timeout.
-      This provides an additional safety mechanism to detect thread
-      failures or system hangs.
+	bool "Safety Task Watchdog"
+	default y
+	select TASK_WDT
+	select WATCHDOG
+	help
+	  Enable task watchdog for safety monitoring. The task watchdog
+	  monitors the safety test thread and triggers a callback if
+	  the thread fails to feed the watchdog within the specified timeout.
+	  This provides an additional safety mechanism to detect thread
+	  failures or system hangs.
 
 if APP_SAFETY_TASK_WATCHDOG
 
 config APP_SAFETY_TASK_WATCHDOG_TIMEOUT_MS
-    int "Task watchdog timeout in milliseconds"
-    default 10000
-    help
-      Timeout value for the safety task watchdog in milliseconds.
-      This should be larger than CONFIG_APP_SAFETY_TESTS_PERIOD_MS
-      to allow for test execution time. If the safety thread doesn't
-      feed the watchdog within this time, the callback will be triggered.
+	int "Task watchdog timeout in milliseconds"
+	default 10000
+	range 1 3600000
+	help
+	  Timeout value for the safety task watchdog in milliseconds.
+	  This should be larger than CONFIG_APP_SAFETY_PERIOD_MS
+	  to allow for test execution time. If the safety thread doesn't
+	  feed the watchdog within this time, the callback will be triggered.
 
+# The wdt_mcux_wdog hardware backend rejects channel timeouts below 500 ms.
 config TASK_WDT_MIN_TIMEOUT
-    int "Minimum task watchdog timeout in milliseconds"
-    default 500
-    help
-      Minimum timeout value accepted by the task watchdog channel.
-      Required by the wdt_mcux_wdog hardware watchdog driver backend.
-      Minum 500 is required by wdt_mcux_wdog driver.
+	default 500
 
 endif # APP_SAFETY_TASK_WATCHDOG
 
@@ -76,16 +74,24 @@ choice APP_SAFETY_ERROR_ACTION
 config APP_SAFETY_ERROR_ACTION_INFINITE_LOOP
 	bool "Infinite Loop"
 	help
-	  When a safety error is detected, disable interrupts and enter an infinite loop,
-	  The system will be stuck in a loop, preventing further execution
-	  while maintaining processor activity. This can be useful for
-	  debugging or when a controlled hang is preferred over a no action.
+	  When a safety error is detected, disable interrupts and enter an infinite loop.
+	  The system stays in that loop, preventing further execution while keeping the
+	  processor active. This is useful for debugging, or when a controlled hang is
+	  preferred over taking no action.
 
 config APP_SAFETY_ERROR_ACTION_RESET
 	bool "System Reset"
 	help
 	  When a safety error is detected, immediately perform a cold system reset.
 	  This allows for quick recovery from safety violations.
+
+config APP_SAFETY_ERROR_ACTION_CONTINUE
+	bool "Skip and Continue"
+	help
+	  When a safety error is detected, only log the error and continue normal
+	  execution. No hang or reset is performed. This is primarily intended for
+	  development and debugging; it is NOT recommended for production safety use
+	  as the system takes no protective action on a detected fault.
 
 endchoice
 
@@ -118,14 +124,15 @@ menu "Stack Test Configuration"
 config APP_SAFETY_TEST_STACK_GUARD_SIZE
 	int "Stack test guard size for overflow detection"
 	default 128
+	range 4 4096
 	help
 	  Size in bytes of the guard areas placed before and after the stack
 	  for overflow detection. The guard areas are filled with a test pattern
 	  to detect stack overflow conditions.
-	  Must be aligned to pointer size (4 bytes).
+	  Must be a multiple of the pointer size.
 
 config APP_SAFETY_TEST_STACK_GUARD_PATTERN
-	hex "Stack test gaurd pattern for overflow detection"
+	hex "Stack test guard pattern for overflow detection"
 	default 0xA5A5A5A5
 	help
 	  32-bit pattern used to fill stack guard areas for overflow detection.
@@ -136,27 +143,18 @@ endmenu # Stack Test Configuration
 
 endif # IEC60730B_TEST_STACK
 
-config APP_SAFETY_LOG_LEVEL
-	int "Safety tests log level"
-	default 3
-	range 0 4
-	depends on LOG
-	help
-	  Sets the log level for the safety tests module.
-	  Levels: 0=OFF, 1=ERROR, 2=WARNING, 3=INFO, 4=DEBUG
+module = APP_SAFETY
+module-str = Safety tests
+source "subsys/logging/Kconfig.template.log_config"
 
-config APP_MAIN_LOG_LEVEL
-	int "Main application log level"
-	default 3
-	range 0 4
-	depends on LOG
-	help
-	  Sets the log level for the safety tests module.
-	  Levels: 0=OFF, 1=ERROR, 2=WARNING, 3=INFO, 4=DEBUG
+module = APP_MAIN
+module-str = Main application
+source "subsys/logging/Kconfig.template.log_config"
 
 config APP_MAIN_SLEEP_TIME_MS
 	int "Main thread sleep time in milliseconds"
 	default 1000
+	range 1 3600000
 	help
 	  Time in milliseconds that the main thread sleeps between iterations.
 

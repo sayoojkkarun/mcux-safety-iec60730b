@@ -27,7 +27,7 @@ manifest:
   projects:
     - name: zephyr
       remote: zephyrproject-rtos
-      revision: b04994206c693adfa9d5e4f1276a05b9d038a303
+      revision: 3853d52ce4365a810cd904f8547e38399d79bd1c
       import:
         name-allowlist:
           - cmsis_6      # required by the ARM port for Cortex-M

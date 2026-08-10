@@ -5,6 +5,7 @@ tests:
     tags:
       - safety
     integration_platforms:
+      - frdm_mcxa153
       - frdm_mcxa156
       - frdm_mcxa266
       - frdm_mcxa344

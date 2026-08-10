@@ -20,6 +20,7 @@ if(CONFIG_IEC60730B_HAL_ZEPHYR)
     zephyr_library_sources_ifdef(CONFIG_IEC60730B_TEST_STACK iec60730b_test_stack.c)
     zephyr_library_sources_ifdef(CONFIG_IEC60730B_TEST_RAM iec60730b_test_ram.c)
     zephyr_library_sources_ifdef(CONFIG_IEC60730B_TEST_DIO iec60730b_test_dio.c)
+    zephyr_library_sources_ifdef(CONFIG_IEC60730B_TEST_AIO iec60730b_test_aio.c)
     zephyr_library_sources_ifdef(CONFIG_IEC60730B_TEST_WDOG iec60730b_test_wdog.c)
     zephyr_library_sources_ifdef(CONFIG_IEC60730B_TEST_CLOCK iec60730b_test_clock.c)
 

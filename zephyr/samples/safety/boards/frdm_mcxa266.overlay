@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 NXP
+ * Copyright 2025-2026 NXP
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -9,7 +9,14 @@
 	};
 
 	zephyr,user {
+		/*
+		 * Channels tested by the safety AIO test:
+		 * 0 = VREFL (~0 V), 1 = VREFH/4 (~825 mV), 2 = internal bandgap (~1 V).
+		 */
 		io-channels = <&lpadc0 0>, <&lpadc0 1>, <&lpadc0 2>;
+
+		/* Voltage expected on each channel, index-aligned with io-channels. */
+		safety-expected-mv = <0>, <825>, <1000>;
 	};
 };
 
@@ -22,36 +29,37 @@
 	#address-cells = <1>;
 	#size-cells = <0>;
 
-	/* adc channel internal Voltage Low */
+	/* adc channel internal Voltage Low: VREFL (~0 V / low reference)*/
 	channel_adc_vl: channel@0 {
 		reg = <0>;
 		zephyr,gain = "ADC_GAIN_1";
 		zephyr,reference = "ADC_REF_EXTERNAL0";
 		zephyr,vref-mv = <3300>;
-		zephyr,acquisition-time = <0>;//ADC_ACQ_TIME_DEFAULT
-		zephyr,resolution = <16>;//<12>;
+		zephyr,acquisition-time = <0>;
+		zephyr,resolution = <12>;
 		zephyr,input-positive = <24>;
 	};
 
-	/* adc channel internal Voltage High/4 */
+	/* adc channel internal Voltage High/4: VREFH/4 (high reference ÷4 ≈ 825 mV */
 	channel_adc_vh: channel@1 {
 		reg = <1>;
 		zephyr,gain = "ADC_GAIN_1";
 		zephyr,reference = "ADC_REF_EXTERNAL0";
 		zephyr,vref-mv = <3300>;
-		zephyr,acquisition-time = <0>;//ADC_ACQ_TIME_DEFAULT
-		zephyr,resolution = <16>;//<12>;
+		zephyr,acquisition-time = <0>;
+		zephyr,resolution = <12>;
 		zephyr,input-positive = <29>;
 	};
 
-	/* adc channel internal Band Gap voltage */
+	/* adc channel internal Band Gap voltage: Internal bandgap (~1 V) */
 	channel_adc_bg: channel@2 {
 		reg = <2>;
 		zephyr,gain = "ADC_GAIN_1";
 		zephyr,reference = "ADC_REF_EXTERNAL0";
 		zephyr,vref-mv = <3300>;
-		zephyr,acquisition-time = <0>;//ADC_ACQ_TIME_DEFAULT
-		zephyr,resolution = <16>;//<12>;
+		zephyr,acquisition-time = <0>;
+		zephyr,resolution = <12>;
 		zephyr,input-positive = <27>;
+		bandgap-supply = <&bandgap_buffer>;
 	};
 };

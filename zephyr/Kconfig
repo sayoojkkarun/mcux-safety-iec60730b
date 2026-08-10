@@ -1,10 +1,10 @@
-# Copyright 2025 NXP
+# Copyright 2025-2026 NXP
 # SPDX-License-Identifier: Apache-2.0
 
 menuconfig IEC60730B
-    bool "Safety IEC60730B test library"
+    bool "Safety IEC60730B test subsystem"
     help
-      Enable the Safety IEC60730B test library.
+      Enable the Safety IEC60730B test subsystem.
 
 if IEC60730B
 
@@ -57,7 +57,7 @@ if IEC60730B
         bool "IEC60730B CPU registers test routines"
         default y
         help
-          Enable CPU register test routines for the IEC60730B safety library.
+          Enable CPU register test routines for the IEC60730B test subsystem.
           This test verifies the integrity of CPU core registers by
           writing test patterns and reading them back to detect
           stuck-at faults and other register-related failures.
@@ -69,7 +69,7 @@ if IEC60730B
         select FPU
         help
           Enable Floating Point Unit (FPU) register test routines for
-          the IEC60730B safety library. This test verifies the integrity of
+          the IEC60730B test subsystem. This test verifies the integrity of
           FPU registers by writing test patterns and reading them back
           to detect stuck-at faults in floating point registers.
           Requires FPU hardware support.
@@ -78,7 +78,7 @@ if IEC60730B
         bool "IEC60730B Program Counter test routines"
         default y
         help
-          Enable Program Counter test routines for the IEC60730B safety library.
+          Enable Program Counter test routines for the IEC60730B test subsystem.
           The PC test verifies the proper execution flow and detects program counter
           corruption or unexpected jumps in code execution.
 
@@ -86,7 +86,7 @@ if IEC60730B
         bool "IEC60730B RAM test routines"
         default y
         help
-          Enable RAM test routines for the IEC60730B safety library.
+          Enable RAM test routines for the IEC60730B test subsystem.
           The RAM test verifies the integrity of system memory using various
           test patterns and algorithms to detect memory faults.
 
@@ -95,7 +95,7 @@ if IEC60730B
         default y
         select CRC
         help
-          Enable flash memory test routines for the IEC60730B safety library.
+          Enable flash memory test routines for the IEC60730B test subsystem.
           This test verifies the integrity of flash memory contents
           using CRC methods.
 
@@ -156,7 +156,7 @@ if IEC60730B
         bool "IEC60730B Stack Overflow test routines"
         default y
         help
-          Enable stack overflow test routines for the IEC60730B safety library.
+          Enable stack overflow test routines for the IEC60730B test subsystem.
           This test monitors stack usage and detects stack overflow conditions
           to ensure system safety and reliability.
 
@@ -165,19 +165,28 @@ if IEC60730B
         default y
         select ADC
         help
-          Enable Analog Input/Output (AIO) test routines for the IEC60730B safety library.
+          Enable Analog Input/Output (AIO) test routines for the IEC60730B test subsystem.
           This test verifies the integrity of analog input and
           output channels by checking ADC/DAC functionality, reference
           voltages, and signal path integrity. The test helps detect
           stuck-at faults, gain errors, and offset errors in analog
           signal processing circuits.
 
+    config IEC60730B_TEST_AIO_LOG_LEVEL
+        int "Analog Input/Output Test Log Level"
+        depends on IEC60730B_TEST_AIO
+        default 0
+        range 0 4
+        help
+          Sets log level for IEC60730B analog input/output test module.
+          Levels are: 0 OFF, 1 ERROR, 2 WARNING, 3 INFO, 4 DEBUG
+
     config IEC60730B_TEST_CLOCK
         bool "IEC60730B Clock Frequency test routines"
         default y
         select COUNTER
         help
-          Enable clock frequency test routines for the IEC60730B safety library.
+          Enable clock frequency test routines for the IEC60730B test subsystem.
           This test verifies the integrity and accuracy of system clocks
           by monitoring clock frequency, detecting clock failures, and
           ensuring proper timing for safety-critical operations. The test
@@ -197,7 +206,7 @@ if IEC60730B
         bool "IEC60730B Digital Input/Output test routines"
         default y
         help
-          Enable Digital Input/Output (DIO) test routines for the IEC60730B safety library.
+          Enable Digital Input/Output (DIO) test routines for the IEC60730B test subsystem.
           This test verifies the integrity of digital I/O pins
           by checking input/output functionality, pin state detection, and
           proper signal levels. The test can detect stuck-at faults,
@@ -209,7 +218,7 @@ if IEC60730B
         bool "IEC60730B Touch Sensing Interface test routines"
         default y
         help
-          Enable Touch Sensing Interface (TSI) test routines for the IEC60730B safety library.
+          Enable Touch Sensing Interface (TSI) test routines for the IEC60730B test subsystem.
           This test verifies the integrity of capacitive touch
           sensing functionality by checking electrode sensitivity, baseline
           calibration, and touch detection accuracy. The test can detect
@@ -224,7 +233,7 @@ if IEC60730B
         select COUNTER
         select WATCHDOG
         help
-          Enable Watchdog Timer test routines for the IEC60730B safety library.
+          Enable Watchdog Timer test routines for the IEC60730B test subsystem.
           This test verifies the proper operation of the watchdog timer
           by checking timeout functionality, reset generation, and proper
           refresh mechanisms. The test ensures that the watchdog can detect
