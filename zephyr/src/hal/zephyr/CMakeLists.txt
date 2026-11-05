@@ -24,6 +24,16 @@ if(CONFIG_IEC60730B_HAL_ZEPHYR)
     zephyr_library_sources_ifdef(CONFIG_IEC60730B_TEST_WDOG iec60730b_test_wdog.c)
     zephyr_library_sources_ifdef(CONFIG_IEC60730B_TEST_CLOCK iec60730b_test_clock.c)
 
+    if(CONFIG_IEC60730B_SAFETY_TEST)
+        zephyr_include_directories(${CMAKE_CURRENT_SOURCE_DIR}/safety_test)
+        zephyr_library_sources(
+            safety_test/st_memory.c
+            safety_test/st_timing.c
+            safety_test/st_io.c
+        )
+        zephyr_library_sources_ifdef(CONFIG_CPU_CORTEX_M safety_test/st_core.c)
+    endif()
+
     # On boards where zephyr,sram is external volatile memory (SDRAM, HyperRAM)
     # the memory controller is re-initialised on every reset, destroying
     # all RAM contents — including __noinit variables. This defeats the purpose

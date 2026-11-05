@@ -28,3 +28,69 @@ config IEC60730B_TEST_WDOG_SRAMX_NOINIT
       region - a separate on-chip SRAM bank that is retained across resets.
       Requires the board devicetree to expose a "SRAMX" zephyr,memory-region.
 
+menuconfig IEC60730B_SAFETY_TEST
+    bool "Register tests with the safety_test subsystem"
+    depends on SAFETY_TEST
+    help
+      Register the HAL_ZEPHYR tests with the safety_test subsystem, so they
+      run at boot and from the safety_test API at runtime.
+
+if IEC60730B_SAFETY_TEST
+
+config IEC60730B_SAFETY_TEST_RAM_SIZE
+    int "RAM test buffer size in bytes"
+    default 1024
+    range 4 65536
+
+config IEC60730B_SAFETY_TEST_RAM_BACKUP_SIZE
+    int "RAM test backup buffer size in bytes"
+    default 64
+    range 4 65536
+    help
+      The test buffer is saved here one block at a time while the march
+      runs over it.
+
+config IEC60730B_SAFETY_TEST_STACK_SIZE
+    int "Guarded stack size in bytes"
+    default 1024
+
+config IEC60730B_SAFETY_TEST_STACK_GUARD_SIZE
+    int "Guard size on each side of the guarded stack in bytes"
+    default 32
+    range 8 256
+    help
+      Must be a multiple of 8.
+
+config IEC60730B_SAFETY_TEST_STACK_GUARD_PATTERN
+    hex "Guard word pattern"
+    default 0x5AFEC0DE
+
+config IEC60730B_SAFETY_TEST_FLASH_CRC
+    hex "Expected CRC-32/MPEG-2 of the text region"
+    default 0
+    help
+      Computed from the linked image by a second build pass. While it is 0
+      the flash test fails with -ENODATA and is not critical.
+
+config IEC60730B_SAFETY_TEST_CLOCK_PERIOD_MS
+    int "Clock test measurement period in milliseconds"
+    default 100
+    range 1 10000
+
+config IEC60730B_SAFETY_TEST_CLOCK_TOLERANCE_PCT
+    int "Clock test tolerance in percent"
+    default 10
+    range 1 50
+
+config IEC60730B_SAFETY_TEST_WDOG_TIMEOUT_MS
+    int "Watchdog test timeout in milliseconds"
+    default 100
+    range 1 10000
+
+config IEC60730B_SAFETY_TEST_WDOG_TOLERANCE_PCT
+    int "Watchdog test tolerance in percent"
+    default 10
+    range 1 50
+
+endif # IEC60730B_SAFETY_TEST
+
